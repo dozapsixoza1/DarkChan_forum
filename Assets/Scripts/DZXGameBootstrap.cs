@@ -425,6 +425,40 @@ namespace DZX
             CancelInvoke(nameof(HideHitMarker));Invoke(nameof(HideHitMarker),.13f);
         }
         void HideHitMarker(){if(hitMarker!=null)hitMarker.enabled=false;}
+        public void EnemyFire(Vector3 from,Vector3 target,float damage)
+        {
+            Vector3 direction=target-from;
+            float distance=direction.magnitude;
+            if(distance<.1f)return;
+            direction/=distance;
+            Vector3 rayStart=from+direction*.8f;
+            if(Physics.Linecast(rayStart,target,out RaycastHit hit))
+            {
+                if(hit.collider.GetComponentInParent<DZXPlayerController>()!=null)
+                {
+                    Player.Damage(damage);
+                    PlayerDamaged();
+                }
+            }
+            SpawnEnemyTracer(from,target);
+        }
+        public void PlayerDamaged()
+        {
+            if(Hud==null)return;
+            Hud.color=new Color(1f,.28f,.22f);
+            CancelInvoke(nameof(ResetHudColor));Invoke(nameof(ResetHudColor),.18f);
+        }
+        void ResetHudColor(){if(Hud!=null)Hud.color=Color.white;}
+        void SpawnEnemyTracer(Vector3 start,Vector3 end)
+        {
+            var go=new GameObject("DZX Enemy Tracer");
+            var line=go.AddComponent<LineRenderer>();
+            line.positionCount=2;line.useWorldSpace=true;line.SetPosition(0,start);line.SetPosition(1,end);
+            line.startWidth=.045f;line.endWidth=.012f;line.numCapVertices=2;
+            line.material=new Material(Shader.Find("Sprites/Default"));
+            line.startColor=new Color(1f,.12f,.08f,.8f);line.endColor=new Color(1f,.08f,.04f,.02f);
+            Destroy(go,.075f);
+        }
         void SpawnTracer(Vector3 start,Vector3 end)
         {
             var go=new GameObject("DZX Bullet Tracer");
