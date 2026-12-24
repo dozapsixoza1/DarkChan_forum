@@ -7,6 +7,7 @@ namespace DZX
         public Vector2 MoveInput;
         public bool FireHeld;
         public float Health=100;
+        public float LookSensitivity=0.12f;
         float pitch;
         float recoil;
         CharacterController cc;
@@ -25,8 +26,8 @@ namespace DZX
         }
         public void Look(Vector2 delta)
         {
-            transform.Rotate(Vector3.up*delta.x*.12f);
-            pitch=Mathf.Clamp(pitch-delta.y*.12f,-78,78);
+            transform.Rotate(Vector3.up*delta.x*LookSensitivity);
+            pitch=Mathf.Clamp(pitch-delta.y*LookSensitivity,-78,78);
             CameraTransform.localRotation=Quaternion.Euler(pitch+recoil,0,0);
         }
         public void ApplyRecoil(){recoil=Mathf.Min(recoil+1.35f,7f);CameraTransform.localRotation=Quaternion.Euler(pitch+recoil,0,0);}
