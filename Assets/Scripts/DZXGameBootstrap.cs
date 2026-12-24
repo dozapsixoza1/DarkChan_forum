@@ -14,6 +14,7 @@ namespace DZX
         private int ammo = 30;
         private int reserve = 120;
         private float nextShot;
+        private Light muzzleFlash;
         private readonly List<DZXBot> bots = new List<DZXBot>();
 
         void Awake() { Instance = this; }
@@ -75,6 +76,38 @@ namespace DZX
             var c=cam.AddComponent<Camera>(); c.fieldOfView=78; c.nearClipPlane=.05f; c.farClipPlane=150; c.tag="MainCamera";
             cam.AddComponent<AudioListener>();
             Player.CameraTransform=cam.transform;
+            BuildWeapon(cam.transform);
+        }
+        void BuildWeapon(Transform cameraRoot)
+        {
+            var dark=Mat(new Color(.055f,.065f,.075f),.8f);
+            var metal=Mat(new Color(.22f,.25f,.28f),.9f);
+            var grip=Mat(new Color(.09f,.075f,.065f),.05f);
+            GameObject part(string name, Vector3 pos, Vector3 scale, Material mat)
+            {
+                var p=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                p.name=name; p.transform.SetParent(cameraRoot,false);
+                p.transform.localPosition=pos; p.transform.localScale=scale;
+                p.GetComponent<Renderer>().sharedMaterial=mat;
+                var col=p.GetComponent<Collider>(); if(col)Destroy(col);
+                return p;
+            }
+            part("DZX Rifle Receiver",new Vector3(.29f,-.25f,.52f),new Vector3(.18f,.16f,.48f),dark);
+            part("DZX Rifle Handguard",new Vector3(.29f,-.235f,.79f),new Vector3(.145f,.13f,.32f),metal);
+            part("DZX Rifle Stock",new Vector3(.29f,-.26f,.22f),new Vector3(.13f,.12f,.27f),grip);
+            part("DZX Rifle Magazine",new Vector3(.29f,-.37f,.52f),new Vector3(.105f,.25f,.15f),dark);
+            part("DZX Rifle Grip",new Vector3(.29f,-.39f,.39f),new Vector3(.10f,.20f,.12f),grip);
+            var barrel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            barrel.name="DZX Rifle Barrel";barrel.transform.SetParent(cameraRoot,false);
+            barrel.transform.localPosition=new Vector3(.29f,-.225f,1.04f);
+            barrel.transform.localRotation=Quaternion.Euler(90,0,0);
+            barrel.transform.localScale=new Vector3(.035f,.19f,.035f);
+            barrel.GetComponent<Renderer>().sharedMaterial=dark;Destroy(barrel.GetComponent<Collider>());
+            part("DZX Rifle Sight",new Vector3(.29f,-.145f,.63f),new Vector3(.055f,.07f,.12f),dark);
+            var flash=new GameObject("Muzzle Flash Light");flash.transform.SetParent(cameraRoot,false);
+            flash.transform.localPosition=new Vector3(.29f,-.22f,1.19f);
+            muzzleFlash=flash.AddComponent<Light>();muzzleFlash.type=LightType.Point;
+            muzzleFlash.color=new Color(1f,.48f,.12f);muzzleFlash.range=4;muzzleFlash.intensity=0;
         }
         void BuildUI()
         {
@@ -120,6 +153,8 @@ namespace DZX
             nextShot=Time.time+.105f;
             if(ammo<=0){UpdateHud();return;}
             ammo--;
+            if(muzzleFlash!=null){muzzleFlash.intensity=3f;CancelInvoke(nameof(StopMuzzleFlash));Invoke(nameof(StopMuzzleFlash),.045f);}
+            Player.ApplyRecoil();
             Ray ray=new Ray(Player.CameraTransform.position,Player.CameraTransform.forward);
             if(Physics.Raycast(ray,out RaycastHit hit,110f))
             {
@@ -129,6 +164,7 @@ namespace DZX
             }
             UpdateHud();
         }
+        void StopMuzzleFlash(){if(muzzleFlash!=null)muzzleFlash.intensity=0;}
         public void Reload()
         {
             if(ammo>=30||reserve<=0)return;
