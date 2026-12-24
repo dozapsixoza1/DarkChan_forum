@@ -1,0 +1,37 @@
+name: Build ProjectStrike Android (Godot)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "godot/**"
+      - ".github/workflows/build-godot-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare build directory
+        run: mkdir -p Builds
+
+      - name: Validate and import Godot project
+        run: godot --headless --editor --path godot --quit
+
+      - name: Export Android APK
+        run: godot --headless --path godot --export-debug "Android" Builds/ProjectStrike.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProjectStrike-Android-APK
+          path: Builds/ProjectStrike.apk
+          if-no-files-found: error
+          retention-days: 14
