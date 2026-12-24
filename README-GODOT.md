@@ -1,9 +1,9 @@
-# ProjectStrike — Android prototype
+# Dead Zone X — Android prototype
 
 This is the free Godot 4.3 Android build path for the phone-first prototype. The original Unity project is kept untouched.
 
 ## Build
-GitHub Actions builds the Android APK using the Godot CI image. Open **Actions → Build ProjectStrike Android (Godot)** and download the **ProjectStrike-Android-APK** artifact when the run succeeds.
+GitHub Actions builds the Android APK using the Godot CI image. Open **Actions → Build Dead Zone X Android (Godot)** and download the **Dead Zone X-Android-APK** artifact when the run succeeds.
 
 ## Current prototype
 - 3D industrial hangar lobby
