@@ -129,8 +129,9 @@ namespace ProjectStrike
         private GameObject BuildOverlay(string title,string subtitle,string[] choices,UnityEngine.Events.UnityAction action)
         {
             var root=new GameObject(title); root.transform.SetParent(canvas.transform,false);
+            var rootRt=root.GetComponent<RectTransform>(); rootRt.anchorMin=Vector2.zero; rootRt.anchorMax=Vector2.one; rootRt.offsetMin=Vector2.zero; rootRt.offsetMax=Vector2.zero;
             var bg=root.AddComponent<Image>(); bg.color=new Color(0,0,0,0.72f);
-            var card=PanelRect("Card",root.transform,new Vector2(.5f,.5f),new Vector2(.5f,.5f),new Vector2(-340,-260),new Vector2(340,260),new Color(.035f,.055f,.075f,1));
+            var card=PanelRect("Card",root.transform,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(680,520),new Color(.035f,.055f,.075f,1));
             Label(title,card.transform,32,new Vector2(0,1),new Vector2(0,1),new Vector2(35,-48),TextAnchor.MiddleLeft,Color.white);
             Label(subtitle,card.transform,17,new Vector2(0,1),new Vector2(0,1),new Vector2(35,-86),TextAnchor.MiddleLeft,new Color(.6f,.7f,.77f));
             for(int i=0;i<choices.Length;i++)
