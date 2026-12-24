@@ -1,0 +1,19 @@
+{
+  "name": "DZX Unity License Desktop",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
+  "forwardPorts": [6080],
+  "portsAttributes": {
+    "6080": {
+      "label": "DZX remote desktop",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start-desktop.sh",
+  "remoteUser": "vscode",
+  "containerEnv": {
+    "DISPLAY": ":1"
+  }
+}
