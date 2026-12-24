@@ -184,13 +184,13 @@ func _build_ui() -> void:
 	root.add_child(top)
 
 	var logo := Label.new()
-	logo.text = "PROJECTSTRIKE"
+	logo.text = "DZX"
 	logo.position = Vector2(38, 19)
 	logo.add_theme_font_size_override("font_size", 29)
 	logo.add_theme_color_override("font_color", Color(0.92, 0.96, 1))
 	root.add_child(logo)
 	var sub := Label.new()
-	sub.text = "TACTICAL COMBAT  /  PRE-ALPHA"
+	sub.text = "DEAD ZONE X  /  PRE-ALPHA"
 	sub.position = Vector2(40, 51)
 	sub.add_theme_font_size_override("font_size", 10)
 	sub.add_theme_color_override("font_color", Color(0.25, 0.72, 0.95))
