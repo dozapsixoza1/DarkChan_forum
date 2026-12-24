@@ -116,6 +116,8 @@ func _build_operator(pos: Vector3) -> void:
 	var armor_light := _mat(Color(0.25, 0.30, 0.32), 0.5, 0.35)
 	var visor := _mat(Color(0.025, 0.09, 0.13), 0.8, 0.2)
 	var cloth := _mat(Color(0.19, 0.22, 0.20), 0.0, 0.9)
+	var steel := _mat(Color(0.20, 0.25, 0.30), 0.8, 0.32)
+	var orange := _mat(Color(1.0, 0.30, 0.075), 0.25)
 	# torso, vest and helmet use rounded capsule/sphere meshes for a character silhouette
 	var torso_mesh := CapsuleMesh.new()
 	torso_mesh.radius = 0.48
