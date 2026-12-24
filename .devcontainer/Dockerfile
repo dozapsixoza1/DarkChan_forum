@@ -13,7 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && install -d -m 0755 /etc/apt/keyrings \
     && curl -fsSL https://hub.unity3d.com/linux/keys/public | gpg --dearmor -o /etc/apt/keyrings/unityhub.gpg \
     && printf 'Types: deb\nURIs: https://hub.unity3d.com/linux/repos/deb\nSuites: stable\nComponents: main\nSigned-By: /etc/apt/keyrings/unityhub.gpg\n' > /etc/apt/sources.list.d/unityhub.sources \
-    && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg \\\n    && printf 'Types: deb\\nURIs: https://dl.google.com/linux/chrome/deb/\\nSuites: stable\\nComponents: main\\nSigned-By: /etc/apt/keyrings/google-chrome.gpg\\n' > /etc/apt/sources.list.d/google-chrome.sources \\\n    && apt-get update && apt-get install -y --no-install-recommends unityhub google-chrome-stable \\
+    && curl -fsSL https://dl.google.com/linux/linux_signing_key.pub | gpg --dearmor -o /etc/apt/keyrings/google-chrome.gpg \
+    && printf 'Types: deb\nURIs: https://dl.google.com/linux/chrome/deb/\nSuites: stable\nComponents: main\nSigned-By: /etc/apt/keyrings/google-chrome.gpg\n' > /etc/apt/sources.list.d/google-chrome.sources \
+    && apt-get update && apt-get install -y --no-install-recommends unityhub google-chrome-stable \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 COPY start-desktop.sh /usr/local/bin/start-desktop
