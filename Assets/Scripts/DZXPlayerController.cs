@@ -1,0 +1,31 @@
+using UnityEngine;
+namespace DZX
+{
+    public class DZXPlayerController : MonoBehaviour
+    {
+        public Transform CameraTransform;
+        public Vector2 MoveInput;
+        public bool FireHeld;
+        public float Health=100;
+        float pitch;
+        CharacterController cc;
+        void Start(){cc=GetComponent<CharacterController>();}
+        void Update()
+        {
+            Vector2 keyboard=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+            Vector2 move=MoveInput.sqrMagnitude>.01f?MoveInput:keyboard;
+            Vector3 dir=transform.right*move.x+transform.forward*move.y;
+            cc.SimpleMove(dir*5.2f);
+            if(FireHeld||Input.GetMouseButton(0))DZXGameBootstrap.Instance.Fire();
+            if(Input.GetKeyDown(KeyCode.R))DZXGameBootstrap.Instance.Reload();
+            if(Health<=0){Health=100;transform.position=new Vector3(0,1,0);}
+        }
+        public void Look(Vector2 delta)
+        {
+            transform.Rotate(Vector3.up*delta.x*.12f);
+            pitch=Mathf.Clamp(pitch-delta.y*.12f,-78,78);
+            CameraTransform.localRotation=Quaternion.Euler(pitch,0,0);
+        }
+        public void Damage(float amount){Health-=amount;}
+    }
+}
