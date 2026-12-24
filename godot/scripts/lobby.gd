@@ -73,7 +73,11 @@ func _build_world() -> void:
 			_box(self, Vector3(2.9, 0.12, 2.3), p + Vector3(0, 0.9, 0), steel)
 			_box(self, Vector3(2.2, 0.06, 0.05), p + Vector3(0, 0.2, -1.13), orange)
 
-	_build_operator(Vector3(0, 0.25, -0.9))
+	_build_imported_operator(Vector3(0, 0.0, -0.9))
+	_add_asset("res://assets/buildings/industrial_building.glb", Vector3(-11.0, 0.0, -8.0), Vector3(1.4, 1.4, 1.4))
+	_add_asset("res://assets/props/factory_crate.glb", Vector3(-7.0, 0.0, 2.8), Vector3(1.2, 1.2, 1.2))
+	_add_asset("res://assets/props/factory_crate.glb", Vector3(7.0, 0.0, -5.8), Vector3(1.2, 1.2, 1.2))
+	_add_asset("res://assets/props/industrial_pipe.glb", Vector3(10.0, 0.5, 4.0), Vector3(1.3, 1.3, 1.3))
 
 	var env := WorldEnvironment.new()
 	var environment := Environment.new()
@@ -107,6 +111,30 @@ func _build_world() -> void:
 	camera.fov = 48
 	add_child(camera)
 	camera.current = true
+
+func _add_asset(path: String, pos: Vector3, scale_value: Vector3, rotation_value: Vector3 = Vector3.ZERO) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var packed := load(path) as PackedScene
+	if packed == null:
+		return null
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		return null
+	instance.position = pos
+	instance.scale = scale_value
+	instance.rotation = rotation_value
+	add_child(instance)
+	return instance
+
+func _build_imported_operator(pos: Vector3) -> void:
+	var operator := _add_asset("res://assets/characters/operator.glb", pos, Vector3(1.35, 1.35, 1.35), Vector3(0, PI, 0))
+	if operator == null:
+		_build_operator(pos)
+		return
+	var rifle := _add_asset("res://assets/weapons/assault_rifle.glb", pos + Vector3(0.55, 1.05, -0.15), Vector3(0.72, 0.72, 0.72), Vector3(0, PI * 0.5, 0))
+	if rifle != null:
+		rifle.rotation_degrees += Vector3(0, 0, -12)
 
 func _build_operator(pos: Vector3) -> void:
 	var operator := Node3D.new()
