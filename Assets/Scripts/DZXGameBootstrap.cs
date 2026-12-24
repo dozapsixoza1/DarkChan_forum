@@ -64,7 +64,85 @@ namespace DZX
                 float x=(i%4)*15-22.5f, z=(i/4)*24-12;
                 Cube("Cover",new Vector3(x,.8f,z),new Vector3(4,1.6f,2),wall);
             }
+            BuildIndustrialDetails(concrete,wall,orange,yellow);
             var light=new GameObject("Sun"); var l=light.AddComponent<Light>(); l.type=LightType.Directional; l.intensity=1.1f; light.transform.rotation=Quaternion.Euler(48,-32,0);
+        }
+        GameObject Cylinder(string n,Vector3 p,Vector3 scale,Material m)
+        {
+            var g=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            g.name=n;g.transform.position=p;g.transform.localScale=scale;
+            g.GetComponent<Renderer>().sharedMaterial=m;return g;
+        }
+        void BuildIndustrialDetails(Material concrete,Material wall,Material orange,Material yellow)
+        {
+            var stripe=Mat(new Color(.95f,.72f,.12f),.15f);
+            var dark=Mat(new Color(.045f,.055f,.065f),.75f);
+            var rust=Mat(new Color(.32f,.16f,.095f),.55f);
+            var pale=Mat(new Color(.48f,.51f,.5f),.25f);
+
+            // Painted lane markings and loading-bay boundaries.
+            for(int i=-3;i<=3;i++)
+            {
+                Cube("Yellow floor lane",new Vector3(i*8,.012f,-29),new Vector3(.16f,.025f,5),stripe);
+                Cube("Yellow floor lane",new Vector3(i*8,.012f,29),new Vector3(.16f,.025f,5),stripe);
+            }
+            Cube("Loading bay line",new Vector3(-27,.014f,0),new Vector3(8,.025f,.16f),stripe);
+            Cube("Loading bay line",new Vector3(27,.014f,0),new Vector3(8,.025f,.16f),stripe);
+
+            // Stacked cargo crates with metal corner braces.
+            Vector3[] crates={new Vector3(-27,1,-8),new Vector3(27,1,8),new Vector3(-27,1,8),new Vector3(27,1,-8),new Vector3(-15,1,-25),new Vector3(15,1,25)};
+            for(int i=0;i<crates.Length;i++)
+            {
+                Vector3 p=crates[i];
+                Cube("Cargo crate",p,new Vector3(2.4f,2f,2.4f),i%2==0?rust:wall);
+                Cube("Crate front brace",p+new Vector3(0,0,-1.22f),new Vector3(2.42f,1.8f,.08f),dark);
+                Cube("Crate top plate",p+new Vector3(0,1.04f,0),new Vector3(2.5f,.08f,2.5f),pale);
+            }
+
+            // Industrial drums and short concrete barricades.
+            Vector3[] drums={new Vector3(-8,.65f,18),new Vector3(-6,.65f,18),new Vector3(8,.65f,-19),new Vector3(10,.65f,-19),new Vector3(24,.65f,18),new Vector3(-24,.65f,-18)};
+            for(int i=0;i<drums.Length;i++)
+            {
+                Cylinder("Steel drum",drums[i],new Vector3(.72f,.65f,.72f),i%2==0?orange:dark);
+                Cylinder("Drum rim",drums[i]+Vector3.up*.57f,new Vector3(.75f,.055f,.75f),pale);
+            }
+            for(int i=0;i<4;i++)
+            {
+                float x=-24+i*16;
+                Cube("Concrete road barrier",new Vector3(x,.55f,0),new Vector3(5,.9f,.8f),concrete);
+                for(int k=-1;k<=1;k++)
+                    Cube("Barrier warning stripe",new Vector3(x+k*1.5f,.56f,-.415f),new Vector3(.42f,.82f,.035f),stripe);
+            }
+
+            // Overhead industrial gantry and loading frames.
+            for(int side=-1;side<=1;side+=2)
+            {
+                float x=side*29;
+                Cube("Gantry upright",new Vector3(x,5,0),new Vector3(.55f,10,.65f),dark);
+                Cube("Gantry crossbeam",new Vector3(x,9.7f,0),new Vector3(.65f,.55f,42),dark);
+                for(int z=-15;z<=15;z+=10)
+                    Cube("Gantry brace",new Vector3(x,7.1f,z),new Vector3(.18f,5.2f,.18f),rust);
+            }
+
+            // Tall floodlight poles with restrained point lights for mobile performance.
+            for(int i=0;i<4;i++)
+            {
+                float x=(i%2==0?-25:25),z=(i<2?-25:25);
+                Cylinder("Floodlight pole",new Vector3(x,4.5f,z),new Vector3(.12f,4.5f,.12f),dark);
+                Cube("Floodlight housing",new Vector3(x,8.9f,z),new Vector3(1.1f,.35f,.65f),pale);
+                var lamp=new GameObject("Floodlight");
+                lamp.transform.position=new Vector3(x,8.55f,z);
+                var point=lamp.AddComponent<Light>();point.type=LightType.Point;
+                point.color=new Color(.72f,.82f,1f);point.intensity=1.2f;point.range=17;
+            }
+
+            // Low industrial structures at the perimeter create a stronger skyline.
+            Cube("Warehouse loading block",new Vector3(-30,2.4f,15),new Vector3(5,4.8f,12),wall);
+            Cube("Warehouse roof",new Vector3(-30,5,15),new Vector3(5.8f,.35f,13),dark);
+            Cube("Warehouse loading door",new Vector3(-27.43f,2,15),new Vector3(.08f,3.8f,5),orange);
+            Cube("Warehouse loading block",new Vector3(30,2.4f,-15),new Vector3(5,4.8f,12),wall);
+            Cube("Warehouse roof",new Vector3(30,5,-15),new Vector3(5.8f,.35f,13),dark);
+            Cube("Warehouse loading door",new Vector3(27.43f,2,-15),new Vector3(.08f,3.8f,5),yellow);
         }
         void BuildPlayer()
         {
