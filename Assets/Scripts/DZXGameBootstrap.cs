@@ -136,7 +136,7 @@ namespace DZX
         }
         public void BotKilled(DZXBot bot){bots.Remove(bot);kills++;UpdateHud();StartCoroutine(RespawnBot());}
         System.Collections.IEnumerator RespawnBot(){yield return new WaitForSeconds(2.5f);if(bots.Count<5)SpawnBot(Random.Range(0,1000));}
-        public void UpdateHud(){if(Hud!=null)Hud.text="DEAD ZONE X  |  TRAINING\nKILLS  "+kills+"       AMMO  "+ammo+" / "+reserve+"\nWASD / TOUCH TO MOVE  •  DRAG TO AIM";}
+        public void UpdateHud(){if(Hud!=null)Hud.text="DEAD ZONE X  |  TRAINING\nHP  "+(Player!=null?Mathf.CeilToInt(Player.Health):100)+"       KILLS  "+kills+"       AMMO  "+ammo+" / "+reserve+"\nTOUCH: LEFT JOYSTICK MOVE  •  RIGHT SIDE AIM  •  FIRE";}
     }
 
 }
