@@ -48,6 +48,19 @@ jobs:
           unzip -q templates.tpz -d templates
           cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
+      - name: Download CC0 FPS 3D assets
+        run: |
+          mkdir -p godot/assets/characters godot/assets/weapons godot/assets/buildings godot/assets/props
+          BASE="https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/assets"
+          curl -fL "$BASE/characters/k-blocky-characters-character-a.glb" -o godot/assets/characters/operator.glb
+          curl -fL "$BASE/weapons/q-guns50-assaultrifle-1.glb" -o godot/assets/weapons/assault_rifle.glb
+          curl -fL "$BASE/weapons/q-guns50-pistol-1.glb" -o godot/assets/weapons/pistol.glb
+          curl -fL "$BASE/buildings/k-city-industrial-building-a.glb" -o godot/assets/buildings/industrial_building.glb
+          curl -fL "$BASE/buildings/k-factory-box-large.glb" -o godot/assets/props/factory_crate.glb
+          curl -fL "$BASE/buildings/k-building-detail-pipe.glb" -o godot/assets/props/industrial_pipe.glb
+          curl -fL "https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/LICENSE" -o godot/assets/LICENSE
+          curl -fL "https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/ATTRIBUTION.md" -o godot/assets/ATTRIBUTION.md
+
       - name: Create debug signing key
         run: |
           keytool -genkeypair -v -keystore "/tmp/dzx-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
