@@ -2,27 +2,28 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEditor.Build.Reporting;
-using ProjectStrike;
+using DZX;
 using System.IO;
 
 namespace ProjectStrike.Editor
 {
     public static class ProjectStrikeBuild
     {
-        [MenuItem("ProjectStrike/Build Android APK")]
+        [MenuItem("DZX/Build Android APK")]
         public static void BuildAndroid()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = new GameObject("ProjectStrikeLobby");
-            root.AddComponent<ProjectStrikeLobby>();
-            const string scenePath = "Assets/Scenes/Lobby.unity";
+            var root = new GameObject("DZXGame");
+            root.AddComponent<DZXGameBootstrap>();
+            const string scenePath = "Assets/Scenes/DZXGameplay.unity";
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, scenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(scenePath, true) };
-            PlayerSettings.productName = "ProjectStrike";
-            PlayerSettings.companyName = "ProjectStrike Studio";
-            PlayerSettings.applicationIdentifier = "com.projectstrike.mobile";
-            PlayerSettings.bundleVersion = "0.1.0";
+
+            PlayerSettings.productName = "Dead Zone X";
+            PlayerSettings.companyName = "DZX Studio";
+            PlayerSettings.applicationIdentifier = "com.dzx.mobile";
+            PlayerSettings.bundleVersion = "0.2.0";
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -31,17 +32,20 @@ namespace ProjectStrike.Editor
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
             PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.Android.renderOutsideSafeArea = true;
+            PlayerSettings.stripEngineCode = true;
+
+            Directory.CreateDirectory("Builds");
             var options = new BuildPlayerOptions {
                 scenes = new[] { scenePath },
-                locationPathName = "Builds/ProjectStrike.apk",
+                locationPathName = "Builds/DZX-Android.apk",
                 target = BuildTarget.Android,
                 options = BuildOptions.None
             };
-            Directory.CreateDirectory("Builds");
             var report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result != BuildResult.Succeeded)
-                throw new System.Exception("Android build failed: " + report.summary.result);
-            Debug.Log("PROJECTSTRIKE_APK=" + options.locationPathName);
+                throw new System.Exception("DZX Android build failed: " + report.summary.result);
+            Debug.Log("DZX_APK=" + options.locationPathName);
         }
     }
 }
