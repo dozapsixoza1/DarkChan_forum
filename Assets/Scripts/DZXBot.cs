@@ -5,6 +5,8 @@ namespace DZX
     {
         public DZXGameBootstrap Manager;
         float health=100,attackTimer,walkPhase;
+        public float MoveSpeed=1.65f;
+        public float AttackDamage=7f;
         Transform player;
         Transform[] arms=new Transform[2];
         Transform[] legs=new Transform[2];
@@ -27,7 +29,7 @@ namespace DZX
             bool walking=distance>2.4f;
             if(walking)
             {
-                transform.position+=delta.normalized*1.65f*Time.deltaTime;
+                transform.position+=delta.normalized*MoveSpeed*Time.deltaTime;
                 if(delta.sqrMagnitude>.001f)transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(delta),Time.deltaTime*8f);
             }
             walkPhase+=Time.deltaTime*(walking?8f:2f);
@@ -42,7 +44,7 @@ namespace DZX
             {
                 attackTimer=1.25f;
                 var pc=player.GetComponent<DZXPlayerController>();
-                if(pc!=null)pc.Damage(7);
+                if(pc!=null)pc.Damage(AttackDamage);
             }
         }
         public void TakeDamage(float amount)
