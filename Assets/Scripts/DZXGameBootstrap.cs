@@ -245,19 +245,19 @@ namespace DZX
             var red=Mat(new Color(.65f,.08f,.045f),.1f);
 
             BotPart(root,PrimitiveType.Capsule,"Operator torso",new Vector3(0,.12f,0),new Vector3(.62f,.78f,.34f),uniform);
-            BotPart(root,PrimitiveType.Cube,"Tactical vest",new Vector3(0,.16f,-.19f),new Vector3(.54f,.55f,.12f),armor);
-            BotPart(root,PrimitiveType.Cube,"Chest plate",new Vector3(0,.25f,-.265f),new Vector3(.34f,.25f,.035f),helmet);
+            BotPart(root,PrimitiveType.Cube,"Tactical vest",new Vector3(0,.16f,.19f),new Vector3(.54f,.55f,.12f),armor);
+            BotPart(root,PrimitiveType.Cube,"Chest plate",new Vector3(0,.25f,.265f),new Vector3(.34f,.25f,.035f),helmet);
             BotPart(root,PrimitiveType.Capsule,"Operator head",new Vector3(0,.78f,0),new Vector3(.31f,.34f,.3f),skin);
             BotPart(root,PrimitiveType.Sphere,"Combat helmet",new Vector3(0,.91f,0),new Vector3(.39f,.22f,.37f),helmet);
-            BotPart(root,PrimitiveType.Cube,"Dark visor",new Vector3(0,.79f,-.151f),new Vector3(.25f,.09f,.025f),visor);
-            BotPart(root,PrimitiveType.Cube,"Radio backpack",new Vector3(0,.2f,.22f),new Vector3(.38f,.48f,.2f),armor);
+            BotPart(root,PrimitiveType.Cube,"Dark visor",new Vector3(0,.79f,.151f),new Vector3(.25f,.09f,.025f),visor);
+            BotPart(root,PrimitiveType.Cube,"Radio backpack",new Vector3(0,.2f,-.22f),new Vector3(.38f,.48f,.2f),armor);
             for(int side=-1;side<=1;side+=2)
             {
                 BotPart(root,PrimitiveType.Capsule,"Operator arm",new Vector3(side*.39f,.12f,-.015f),new Vector3(.2f,.52f,.2f),uniform);
-                BotPart(root,PrimitiveType.Capsule,"Operator leg",new Vector3(side*.17f,-.57f,0),new Vector3(.24f,.58f,.25f),uniform);
+                BotPart(root,PrimitiveType.Capsule,"Operator leg",new Vector3(side*.17f,-.42f,0),new Vector3(.24f,.58f,.25f),uniform);
                 BotPart(root,PrimitiveType.Cube,"Shoulder patch",new Vector3(side*.43f,.31f,-.02f),new Vector3(.035f,.16f,.17f),red);
-                BotPart(root,PrimitiveType.Cube,"Knee pad",new Vector3(side*.17f,-.55f,-.13f),new Vector3(.22f,.17f,.055f),armor);
-                BotPart(root,PrimitiveType.Cube,"Boot",new Vector3(side*.17f,-.88f,-.07f),new Vector3(.25f,.13f,.38f),armor);
+                BotPart(root,PrimitiveType.Cube,"Knee pad",new Vector3(side*.17f,-.43f,.13f),new Vector3(.22f,.17f,.055f),armor);
+                BotPart(root,PrimitiveType.Cube,"Boot",new Vector3(side*.17f,-.78f,.07f),new Vector3(.25f,.13f,.38f),armor);
             }
         }
         public void Fire()
