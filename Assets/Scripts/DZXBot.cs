@@ -4,17 +4,55 @@ namespace DZX
     public class DZXBot : MonoBehaviour
     {
         public DZXGameBootstrap Manager;
-        float health=100,attackTimer;
+        float health=100,attackTimer,walkPhase;
         Transform player;
-        void Start(){player=GameObject.Find("DZX Player").transform;}
+        Transform[] arms=new Transform[2];
+        Transform[] legs=new Transform[2];
+        void Start()
+        {
+            var p=GameObject.Find("DZX Player");
+            if(p!=null)player=p.transform;
+            int arm=0,leg=0;
+            foreach(Transform part in GetComponentsInChildren<Transform>())
+            {
+                if(part.name=="Operator arm"&&arm<2)arms[arm++]=part;
+                if(part.name=="Operator leg"&&leg<2)legs[leg++]=part;
+            }
+        }
         void Update()
         {
             if(player==null)return;
             Vector3 delta=player.position-transform.position;delta.y=0;
-            if(delta.magnitude>2.4f){transform.position+=delta.normalized*1.65f*Time.deltaTime;transform.rotation=Quaternion.LookRotation(delta);}
+            float distance=delta.magnitude;
+            bool walking=distance>2.4f;
+            if(walking)
+            {
+                transform.position+=delta.normalized*1.65f*Time.deltaTime;
+                if(delta.sqrMagnitude>.001f)transform.rotation=Quaternion.Slerp(transform.rotation,Quaternion.LookRotation(delta),Time.deltaTime*8f);
+            }
+            walkPhase+=Time.deltaTime*(walking?8f:2f);
+            float swing=walking?Mathf.Sin(walkPhase)*32f:0f;
+            for(int i=0;i<2;i++)
+            {
+                if(arms[i]!=null)arms[i].localRotation=Quaternion.Euler(swing*(i==0?1:-1)*.35f,0,0);
+                if(legs[i]!=null)legs[i].localRotation=Quaternion.Euler(swing*(i==0?-1:1),0,0);
+            }
             attackTimer-=Time.deltaTime;
-            if(delta.magnitude<2.4f&&attackTimer<=0){attackTimer=1.25f;var pc=player.GetComponent<DZXPlayerController>();pc.Damage(7);}
+            if(distance<2.4f&&attackTimer<=0)
+            {
+                attackTimer=1.25f;
+                var pc=player.GetComponent<DZXPlayerController>();
+                if(pc!=null)pc.Damage(7);
+            }
         }
-        public void TakeDamage(float amount){health-=amount;if(health<=0){Manager.BotKilled(this);Destroy(gameObject);}}
+        public void TakeDamage(float amount)
+        {
+            health-=amount;
+            if(health<=0)
+            {
+                if(Manager!=null)Manager.BotKilled(this);
+                Destroy(gameObject);
+            }
+        }
     }
 }
