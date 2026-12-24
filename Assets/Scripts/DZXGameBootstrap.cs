@@ -19,6 +19,11 @@ namespace DZX
         private bool reloading;
         private GameObject mainMenu;
         private GameObject settingsMenu;
+        private GameObject pauseMenu;
+        private AudioSource weaponAudio;
+        private AudioClip gunshotClip;
+        private AudioClip reloadClip;
+        private bool paused;
         private Text sensitivityLabel;
         private float sensitivity = 0.12f;
         private bool survivalMode;
@@ -164,6 +169,9 @@ namespace DZX
             var cam=new GameObject("FPS Camera"); cam.transform.SetParent(go.transform,false); cam.transform.localPosition=new Vector3(0,.65f,0);
             var c=cam.AddComponent<Camera>(); c.fieldOfView=78; c.nearClipPlane=.05f; c.farClipPlane=150; c.tag="MainCamera";
             cam.AddComponent<AudioListener>();
+            weaponAudio=cam.AddComponent<AudioSource>();weaponAudio.playOnAwake=false;weaponAudio.spatialBlend=0f;weaponAudio.volume=.72f;
+            gunshotClip=CreateSound("DZX Gunshot",.16f,95f,1250f,.9f);
+            reloadClip=CreateSound("DZX Reload",.12f,180f,520f,.45f);
             Player.CameraTransform=cam.transform;
             BuildWeapon(cam.transform);
         }
@@ -220,6 +228,9 @@ namespace DZX
             var reload=MakeImage(canvas.transform,new Color(.12f,.18f,.22f,.8f),new Vector2(1,0),new Vector2(1,0),new Vector2(-300,110),new Vector2(115,75));
             MakeText(reload.transform,"RELOAD",16,new Vector2(0,0),new Vector2(1,1),Vector2.zero,Vector2.zero,TextAnchor.MiddleCenter,Color.white);
             reload.gameObject.AddComponent<DZXReloadButton>();
+            var pause=MakeImage(canvas.transform,new Color(.08f,.12f,.15f,.88f),new Vector2(1,1),new Vector2(1,1),new Vector2(-88,-66),new Vector2(120,66));
+            var pauseButton=pause.gameObject.AddComponent<Button>();pauseButton.targetGraphic=pause;pauseButton.onClick.AddListener(TogglePause);
+            var pauseLabel=MakeText(pause.transform,"PAUSE",20,new Vector2(0,0),new Vector2(1,1),Vector2.zero,Vector2.zero,TextAnchor.MiddleCenter,Color.white);pauseLabel.raycastTarget=false;
         }
         void BuildMainMenu(Transform canvas)
         {
@@ -244,6 +255,14 @@ namespace DZX
             MakeMenuButton(settingsMenu.transform,"+",new Vector2(.64f,.43f),new Vector2(100,65),()=>ChangeSensitivity(.01f));
             MakeMenuButton(settingsMenu.transform,"BACK",new Vector2(.5f,.2f),new Vector2(250,65),CloseSettings);
             settingsMenu.SetActive(false);
+
+            pauseMenu=new GameObject("DZX Pause Menu");pauseMenu.transform.SetParent(canvas,false);
+            var pauseBg=pauseMenu.AddComponent<Image>();pauseBg.color=new Color(.018f,.027f,.035f,.97f);Stretch(pauseMenu.GetComponent<RectTransform>());
+            MakeText(pauseMenu.transform,"PAUSED",58,new Vector2(.5f,.7f),new Vector2(.5f,.7f),Vector2.zero,new Vector2(700,90),TextAnchor.MiddleCenter,Color.white);
+            MakeMenuButton(pauseMenu.transform,"RESUME",new Vector2(.5f,.53f),new Vector2(330,72),ResumeMatch);
+            MakeMenuButton(pauseMenu.transform,"RESTART",new Vector2(.5f,.41f),new Vector2(330,66),RestartMatch);
+            MakeMenuButton(pauseMenu.transform,"MAIN MENU",new Vector2(.5f,.29f),new Vector2(330,66),ReturnToMainMenu);
+            pauseMenu.SetActive(false);
         }
         void Stretch(RectTransform rect)
         {
@@ -261,10 +280,40 @@ namespace DZX
         }
         void StartMatch()
         {
-            mainMenu.SetActive(false);settingsMenu.SetActive(false);
+            Time.timeScale=1f;paused=false;
+            mainMenu.SetActive(false);settingsMenu.SetActive(false);pauseMenu.SetActive(false);
             Player.enabled=true;
             foreach(var bot in bots)bot.enabled=true;
             UpdateHud();
+        }
+        void TogglePause()
+        {
+            if(mainMenu.activeSelf||settingsMenu.activeSelf)return;
+            if(paused){ResumeMatch();return;}
+            paused=true;Time.timeScale=0f;Player.enabled=false;
+            foreach(var bot in bots)bot.enabled=false;
+            pauseMenu.SetActive(true);
+        }
+        void ResumeMatch()
+        {
+            Time.timeScale=1f;paused=false;pauseMenu.SetActive(false);
+            Player.enabled=true;foreach(var bot in bots)if(bot!=null)bot.enabled=true;
+        }
+        void RestartMatch()
+        {
+            Time.timeScale=1f;paused=false;pauseMenu.SetActive(false);
+            foreach(var bot in bots)if(bot!=null)Destroy(bot.gameObject);
+            bots.Clear();kills=0;ammo=30;reserve=120;reloading=false;
+            Player.enabled=false;Player.Health=100;Player.transform.position=new Vector3(0,1,0);Player.transform.rotation=Quaternion.identity;
+            for(int i=0;i<5;i++)SpawnBot(i);
+            Player.enabled=true;foreach(var bot in bots)bot.enabled=true;
+            UpdateHud();
+        }
+        void ReturnToMainMenu()
+        {
+            Time.timeScale=1f;paused=false;pauseMenu.SetActive(false);
+            Player.enabled=false;foreach(var bot in bots)if(bot!=null)bot.enabled=false;
+            mainMenu.SetActive(true);UpdateHud();
         }
         void ToggleMode()
         {
@@ -340,6 +389,7 @@ namespace DZX
             if(ammo<=0){UpdateHud();return;}
             ammo--;
             if(muzzleFlash!=null){muzzleFlash.intensity=3f;CancelInvoke(nameof(StopMuzzleFlash));Invoke(nameof(StopMuzzleFlash),.045f);}
+            if(weaponAudio!=null&&gunshotClip!=null)weaponAudio.PlayOneShot(gunshotClip);
             Player.ApplyRecoil();
             Ray ray=new Ray(Player.CameraTransform.position,Player.CameraTransform.forward);
             if(Physics.Raycast(ray,out RaycastHit hit,110f))
@@ -371,6 +421,22 @@ namespace DZX
             velocity.y=new ParticleSystem.MinMaxCurve(.6f,2.4f);
             ps.Play();
         }
+        AudioClip CreateSound(string clipName,float duration,float lowHz,float highHz,float volume)
+        {
+            const int rate=22050;
+            int count=Mathf.CeilToInt(rate*duration);
+            var data=new float[count];
+            for(int i=0;i<count;i++)
+            {
+                float t=(float)i/rate;
+                float envelope=Mathf.Exp(-t*(clipName.Contains("Gunshot")?24f:34f));
+                float noise=(Random.value*2f-1f);
+                float low=Mathf.Sin(2f*Mathf.PI*lowHz*t);
+                float high=Mathf.Sin(2f*Mathf.PI*highHz*t);
+                data[i]=Mathf.Clamp((noise*.62f+low*.28f+high*.1f)*envelope*volume,-1f,1f);
+            }
+            var clip=AudioClip.Create(clipName,count,1,rate,false);clip.SetData(data,0);return clip;
+        }
         void StopMuzzleFlash(){if(muzzleFlash!=null)muzzleFlash.intensity=0;}
         public void Reload()
         {
@@ -380,6 +446,7 @@ namespace DZX
         System.Collections.IEnumerator ReloadRoutine()
         {
             reloading=true;
+            if(weaponAudio!=null&&reloadClip!=null)weaponAudio.PlayOneShot(reloadClip);
             Quaternion start=weaponRoot.localRotation;
             Vector3 startPos=weaponRoot.localPosition;
             float t=0f;
