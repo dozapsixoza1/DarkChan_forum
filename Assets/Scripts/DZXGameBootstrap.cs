@@ -17,6 +17,11 @@ namespace DZX
         private Light muzzleFlash;
         private Transform weaponRoot;
         private bool reloading;
+        private GameObject mainMenu;
+        private GameObject settingsMenu;
+        private Text sensitivityLabel;
+        private float sensitivity = 0.12f;
+        private bool survivalMode;
         private readonly List<DZXBot> bots = new List<DZXBot>();
 
         void Awake() { Instance = this; }
@@ -28,6 +33,9 @@ namespace DZX
             BuildPlayer();
             BuildUI();
             for (int i = 0; i < 5; i++) SpawnBot(i);
+            Player.enabled=false;
+            foreach(var bot in bots) bot.enabled=false;
+            BuildMainMenu(GameObject.Find("DZX HUD").transform);
             UpdateHud();
         }
 
@@ -152,6 +160,7 @@ namespace DZX
             go.transform.position=new Vector3(0,1,0);
             var cc=go.AddComponent<CharacterController>(); cc.height=1.8f; cc.radius=.38f; cc.center=new Vector3(0,0,0);
             Player=go.AddComponent<DZXPlayerController>();
+            Player.LookSensitivity=sensitivity;
             var cam=new GameObject("FPS Camera"); cam.transform.SetParent(go.transform,false); cam.transform.localPosition=new Vector3(0,.65f,0);
             var c=cam.AddComponent<Camera>(); c.fieldOfView=78; c.nearClipPlane=.05f; c.farClipPlane=150; c.tag="MainCamera";
             cam.AddComponent<AudioListener>();
@@ -212,6 +221,66 @@ namespace DZX
             MakeText(reload.transform,"RELOAD",16,new Vector2(0,0),new Vector2(1,1),Vector2.zero,Vector2.zero,TextAnchor.MiddleCenter,Color.white);
             reload.gameObject.AddComponent<DZXReloadButton>();
         }
+        void BuildMainMenu(Transform canvas)
+        {
+            mainMenu=new GameObject("DZX Main Menu");
+            mainMenu.transform.SetParent(canvas,false);
+            var bg=mainMenu.AddComponent<Image>();bg.color=new Color(.025f,.035f,.045f,.97f);
+            Stretch(mainMenu.GetComponent<RectTransform>());
+            MakeText(mainMenu.transform,"DEAD ZONE X",64,new Vector2(.5f,.72f),new Vector2(.5f,.72f),Vector2.zero,new Vector2(900,100),TextAnchor.MiddleCenter,Color.white);
+            MakeText(mainMenu.transform,"DZX  /  TACTICAL COMBAT",22,new Vector2(.5f,.65f),new Vector2(.5f,.65f),Vector2.zero,new Vector2(700,45),TextAnchor.MiddleCenter,new Color(.65f,.72f,.76f));
+            MakeMenuButton(mainMenu.transform,"START MATCH",new Vector2(.5f,.49f),new Vector2(330,76),StartMatch);
+            MakeMenuButton(mainMenu.transform,"GAME MODE: TRAINING",new Vector2(.5f,.37f),new Vector2(330,64),ToggleMode);
+            MakeMenuButton(mainMenu.transform,"SETTINGS",new Vector2(.5f,.26f),new Vector2(330,64),OpenSettings);
+            MakeText(mainMenu.transform,"MOBILE FPS  •  EARLY BUILD",16,new Vector2(.5f,.07f),new Vector2(.5f,.07f),Vector2.zero,new Vector2(500,32),TextAnchor.MiddleCenter,new Color(.48f,.55f,.6f));
+
+            settingsMenu=new GameObject("DZX Settings Menu");
+            settingsMenu.transform.SetParent(canvas,false);
+            var panel=settingsMenu.AddComponent<Image>();panel.color=new Color(.035f,.05f,.06f,.98f);
+            var rect=settingsMenu.GetComponent<RectTransform>();rect.anchorMin=new Vector2(.5f,.5f);rect.anchorMax=new Vector2(.5f,.5f);rect.sizeDelta=new Vector2(720,540);rect.anchoredPosition=Vector2.zero;
+            MakeText(settingsMenu.transform,"SETTINGS",42,new Vector2(.5f,.82f),new Vector2(.5f,.82f),Vector2.zero,new Vector2(500,70),TextAnchor.MiddleCenter,Color.white);
+            sensitivityLabel=MakeText(settingsMenu.transform,"LOOK SENSITIVITY: "+Mathf.RoundToInt(sensitivity*100),25,new Vector2(.5f,.58f),new Vector2(.5f,.58f),Vector2.zero,new Vector2(520,50),TextAnchor.MiddleCenter,Color.white);
+            MakeMenuButton(settingsMenu.transform,"−",new Vector2(.36f,.43f),new Vector2(100,65),()=>ChangeSensitivity(-.01f));
+            MakeMenuButton(settingsMenu.transform,"+",new Vector2(.64f,.43f),new Vector2(100,65),()=>ChangeSensitivity(.01f));
+            MakeMenuButton(settingsMenu.transform,"BACK",new Vector2(.5f,.2f),new Vector2(250,65),CloseSettings);
+            settingsMenu.SetActive(false);
+        }
+        void Stretch(RectTransform rect)
+        {
+            rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;rect.offsetMin=Vector2.zero;rect.offsetMax=Vector2.zero;
+        }
+        void MakeMenuButton(Transform parent,string caption,Vector2 anchor,Vector2 size,UnityEngine.Events.UnityAction action)
+        {
+            var go=new GameObject("Menu Button");
+            go.transform.SetParent(parent,false);
+            var image=go.AddComponent<Image>();image.color=new Color(.12f,.19f,.22f,.98f);
+            var button=go.AddComponent<Button>();button.targetGraphic=image;button.onClick.AddListener(action);
+            var rect=go.GetComponent<RectTransform>();rect.anchorMin=anchor;rect.anchorMax=anchor;rect.anchoredPosition=Vector2.zero;rect.sizeDelta=size;
+            var label=MakeText(go.transform,caption,24,new Vector2(0,0),new Vector2(1,1),Vector2.zero,Vector2.zero,TextAnchor.MiddleCenter,Color.white);
+            label.raycastTarget=false;
+        }
+        void StartMatch()
+        {
+            mainMenu.SetActive(false);settingsMenu.SetActive(false);
+            Player.enabled=true;
+            foreach(var bot in bots)bot.enabled=true;
+            UpdateHud();
+        }
+        void ToggleMode()
+        {
+            survivalMode=!survivalMode;
+            foreach(var bot in bots){bot.MoveSpeed=survivalMode?2.35f:1.65f;bot.AttackDamage=survivalMode?10f:7f;}
+            var labels=mainMenu.GetComponentsInChildren<Text>();
+            foreach(var label in labels)if(label.text.StartsWith("GAME MODE:"))label.text=survivalMode?"GAME MODE: SURVIVAL":"GAME MODE: TRAINING";
+        }
+        void OpenSettings(){mainMenu.SetActive(false);settingsMenu.SetActive(true);}
+        void CloseSettings(){settingsMenu.SetActive(false);mainMenu.SetActive(true);}
+        void ChangeSensitivity(float delta)
+        {
+            sensitivity=Mathf.Clamp(sensitivity+delta,.04f,.3f);
+            Player.LookSensitivity=sensitivity;
+            sensitivityLabel.text="LOOK SENSITIVITY: "+Mathf.RoundToInt(sensitivity*100);
+        }
         Image MakeImage(Transform parent,Color color,Vector2 amin,Vector2 amax,Vector2 pos,Vector2 size)
         {
             var g=new GameObject("Touch Control"); g.transform.SetParent(parent,false); var im=g.AddComponent<Image>(); im.color=color;
@@ -228,7 +297,7 @@ namespace DZX
             var bot=GameObject.CreatePrimitive(PrimitiveType.Capsule);bot.name="Hostile";bot.transform.position=spots[index%spots.Length];
             bot.GetComponent<Renderer>().enabled=false;
             BuildBotVisual(bot.transform);
-            var ai=bot.AddComponent<DZXBot>();ai.Manager=this;bots.Add(ai);
+            var ai=bot.AddComponent<DZXBot>();ai.Manager=this;ai.MoveSpeed=survivalMode?2.35f:1.65f;ai.AttackDamage=survivalMode?10f:7f;bots.Add(ai);
         }
         GameObject BotPart(Transform root,PrimitiveType type,string name,Vector3 pos,Vector3 scale,Material mat)
         {
