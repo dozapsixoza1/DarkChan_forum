@@ -277,9 +277,30 @@ namespace DZX
             {
                 var bot=hit.collider.GetComponentInParent<DZXBot>();
                 if(bot!=null)bot.TakeDamage(34);
-                var mark=GameObject.CreatePrimitive(PrimitiveType.Sphere);mark.transform.position=hit.point;mark.transform.localScale=Vector3.one*.07f;mark.GetComponent<Renderer>().material=Mat(Color.black);Destroy(mark,2f);
+                var mark=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                mark.name="Bullet impact";mark.transform.position=hit.point+hit.normal*.025f;
+                mark.transform.localScale=Vector3.one*.055f;
+                mark.GetComponent<Renderer>().sharedMaterial=Mat(new Color(.035f,.03f,.025f));
+                Destroy(mark,2f);
+                SpawnImpact(hit.point,hit.normal);
             }
             UpdateHud();
+        }
+        void SpawnImpact(Vector3 position,Vector3 normal)
+        {
+            var fx=new GameObject("DZX Impact Sparks");
+            fx.transform.position=position;fx.transform.rotation=Quaternion.LookRotation(normal);
+            var ps=fx.AddComponent<ParticleSystem>();
+            var main=ps.main;main.duration=.12f;main.loop=false;main.startLifetime=.22f;
+            main.startSpeed=3.2f;main.startSize=.075f;main.startColor=new Color(1f,.58f,.18f);
+            main.maxParticles=12;main.stopAction=ParticleSystemStopAction.Destroy;
+            var emission=ps.emission;emission.rateOverTime=0;
+            emission.SetBursts(new ParticleSystem.Burst[]{new ParticleSystem.Burst(0,8,12)});
+            var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Sphere;shape.radius=.035f;
+            var velocity=ps.velocityOverLifetime;velocity.enabled=true;
+            velocity.space=ParticleSystemSimulationSpace.Local;
+            velocity.y=new ParticleSystem.MinMaxCurve(.6f,2.4f);
+            ps.Play();
         }
         void StopMuzzleFlash(){if(muzzleFlash!=null)muzzleFlash.intensity=0;}
         public void Reload()
