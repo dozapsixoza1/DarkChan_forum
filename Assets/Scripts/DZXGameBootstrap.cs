@@ -15,6 +15,9 @@ namespace DZX
         private int reserve = 120;
         private float nextShot;
         private Light muzzleFlash;
+        private ParticleSystem muzzleParticles;
+        private LineRenderer tracerTemplate;
+        private Text hitMarker;
         private Transform weaponRoot;
         private bool reloading;
         private GameObject mainMenu;
@@ -207,6 +210,11 @@ namespace DZX
             flash.transform.localPosition=new Vector3(.29f,-.22f,1.19f);
             muzzleFlash=flash.AddComponent<Light>();muzzleFlash.type=LightType.Point;
             muzzleFlash.color=new Color(1f,.48f,.12f);muzzleFlash.range=4;muzzleFlash.intensity=0;
+            muzzleParticles=flash.AddComponent<ParticleSystem>();
+            var flashMain=muzzleParticles.main;flashMain.loop=false;flashMain.playOnAwake=false;flashMain.startLifetime=.07f;flashMain.startSpeed=2.5f;flashMain.startSize=.12f;flashMain.startColor=new Color(1f,.68f,.25f);flashMain.maxParticles=24;
+            var flashEmission=muzzleParticles.emission;flashEmission.enabled=false;
+            var flashShape=muzzleParticles.shape;flashShape.shapeType=ParticleSystemShapeType.Cone;flashShape.angle=12;flashShape.radius=.025f;
+            var flashRenderer=muzzleParticles.GetComponent<ParticleSystemRenderer>();flashRenderer.material=new Material(Shader.Find("Sprites/Default"));
         }
         void BuildUI()
         {
@@ -215,7 +223,8 @@ namespace DZX
             var scaler=canvasGo.AddComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1920,1080);
             canvasGo.AddComponent<GraphicRaycaster>();
             var es=new GameObject("EventSystem"); es.AddComponent<EventSystem>(); es.AddComponent<StandaloneInputModule>();
-            Hud=MakeText(canvas.transform,"",26,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-25),new Vector2(520,100),TextAnchor.UpperLeft,Color.white);
+            Hud=MakeText(canvas.transform,"",26,new Vector2(0,1),new Vector2(0,1),new Vector2(28,-25),new Vector2(650,120),TextAnchor.UpperLeft,Color.white);
+            hitMarker=MakeText(canvas.transform,"×",58,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(72,72),TextAnchor.MiddleCenter,Color.white);hitMarker.enabled=false;
             MakeText(canvas.transform,"+",48,new Vector2(.5f,.5f),new Vector2(.5f,.5f),Vector2.zero,new Vector2(50,60),TextAnchor.MiddleCenter,Color.white);
             var look=MakeImage(canvas.transform,new Color(1,1,1,.012f),new Vector2(.43f,0),new Vector2(1,1),Vector2.zero,Vector2.zero);
             look.gameObject.AddComponent<DZXLookPad>().Controller=Player;
@@ -389,13 +398,16 @@ namespace DZX
             if(ammo<=0){UpdateHud();return;}
             ammo--;
             if(muzzleFlash!=null){muzzleFlash.intensity=3f;CancelInvoke(nameof(StopMuzzleFlash));Invoke(nameof(StopMuzzleFlash),.045f);}
+            if(muzzleParticles!=null)muzzleParticles.Emit(14);
             if(weaponAudio!=null&&gunshotClip!=null)weaponAudio.PlayOneShot(gunshotClip);
             Player.ApplyRecoil();
             Ray ray=new Ray(Player.CameraTransform.position,Player.CameraTransform.forward);
+            Vector3 tracerEnd=ray.origin+ray.direction*85f;
             if(Physics.Raycast(ray,out RaycastHit hit,110f))
             {
+                tracerEnd=hit.point;
                 var bot=hit.collider.GetComponentInParent<DZXBot>();
-                if(bot!=null)bot.TakeDamage(34);
+                if(bot!=null){bot.TakeDamage(34);ShowHitMarker();}
                 var mark=GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 mark.name="Bullet impact";mark.transform.position=hit.point+hit.normal*.025f;
                 mark.transform.localScale=Vector3.one*.055f;
@@ -403,7 +415,25 @@ namespace DZX
                 Destroy(mark,2f);
                 SpawnImpact(hit.point,hit.normal);
             }
+            SpawnTracer(weaponRoot.TransformPoint(new Vector3(.29f,-.22f,1.12f)),tracerEnd);
             UpdateHud();
+        }
+        void ShowHitMarker()
+        {
+            if(hitMarker==null)return;
+            hitMarker.enabled=true;hitMarker.color=Color.white;
+            CancelInvoke(nameof(HideHitMarker));Invoke(nameof(HideHitMarker),.13f);
+        }
+        void HideHitMarker(){if(hitMarker!=null)hitMarker.enabled=false;}
+        void SpawnTracer(Vector3 start,Vector3 end)
+        {
+            var go=new GameObject("DZX Bullet Tracer");
+            var line=go.AddComponent<LineRenderer>();
+            line.positionCount=2;line.useWorldSpace=true;line.SetPosition(0,start);line.SetPosition(1,end);
+            line.startWidth=.035f;line.endWidth=.008f;line.numCapVertices=2;
+            line.material=new Material(Shader.Find("Sprites/Default"));
+            line.startColor=new Color(1f,.72f,.32f,.9f);line.endColor=new Color(1f,.32f,.08f,.05f);
+            Destroy(go,.055f);
         }
         void SpawnImpact(Vector3 position,Vector3 normal)
         {
