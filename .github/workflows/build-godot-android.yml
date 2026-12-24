@@ -13,19 +13,51 @@ permissions:
 jobs:
   android:
     runs-on: ubuntu-latest
-    container:
-      image: barichello/godot-ci:4.3
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Prepare build directory
-        run: mkdir -p Builds
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-      - name: Validate and import Godot project
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313"
+
+      - name: Install Godot 4.3 and export templates
+        run: |
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          sudo install -m 0755 godot-bin/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          unzip -q templates.tpz -d templates
+          cp -a templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+
+      - name: Create debug signing key
+        run: |
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/dzx-debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+
+      - name: Validate project
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          GODOT_ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/23.2.8568313
+          GODOT_ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: godot --headless --editor --path godot --quit
 
-      - name: Export Android APK
+      - name: Export DZX APK
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+          ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
+          GODOT_ANDROID_NDK_ROOT: ${{ env.ANDROID_HOME }}/ndk/23.2.8568313
+          GODOT_ANDROID_SDK_ROOT: ${{ env.ANDROID_HOME }}
         run: godot --headless --path godot --export-debug "Android" Builds/DZX.apk
 
       - name: Upload APK
