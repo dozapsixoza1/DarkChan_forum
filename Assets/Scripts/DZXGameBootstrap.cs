@@ -15,6 +15,8 @@ namespace DZX
         private int reserve = 120;
         private float nextShot;
         private Light muzzleFlash;
+        private Transform weaponRoot;
+        private bool reloading;
         private readonly List<DZXBot> bots = new List<DZXBot>();
 
         void Awake() { Instance = this; }
@@ -161,10 +163,12 @@ namespace DZX
             var dark=Mat(new Color(.055f,.065f,.075f),.8f);
             var metal=Mat(new Color(.22f,.25f,.28f),.9f);
             var grip=Mat(new Color(.09f,.075f,.065f),.05f);
+            weaponRoot=new GameObject("Weapon Animation Pivot").transform;
+            weaponRoot.SetParent(cameraRoot,false);
             GameObject part(string name, Vector3 pos, Vector3 scale, Material mat)
             {
                 var p=GameObject.CreatePrimitive(PrimitiveType.Cube);
-                p.name=name; p.transform.SetParent(cameraRoot,false);
+                p.name=name; p.transform.SetParent(weaponRoot,false);
                 p.transform.localPosition=pos; p.transform.localScale=scale;
                 p.GetComponent<Renderer>().sharedMaterial=mat;
                 var col=p.GetComponent<Collider>(); if(col)Destroy(col);
@@ -176,13 +180,13 @@ namespace DZX
             part("DZX Rifle Magazine",new Vector3(.29f,-.37f,.52f),new Vector3(.105f,.25f,.15f),dark);
             part("DZX Rifle Grip",new Vector3(.29f,-.39f,.39f),new Vector3(.10f,.20f,.12f),grip);
             var barrel=GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            barrel.name="DZX Rifle Barrel";barrel.transform.SetParent(cameraRoot,false);
+            barrel.name="DZX Rifle Barrel";barrel.transform.SetParent(weaponRoot,false);
             barrel.transform.localPosition=new Vector3(.29f,-.225f,1.04f);
             barrel.transform.localRotation=Quaternion.Euler(90,0,0);
             barrel.transform.localScale=new Vector3(.035f,.19f,.035f);
             barrel.GetComponent<Renderer>().sharedMaterial=dark;Destroy(barrel.GetComponent<Collider>());
             part("DZX Rifle Sight",new Vector3(.29f,-.145f,.63f),new Vector3(.055f,.07f,.12f),dark);
-            var flash=new GameObject("Muzzle Flash Light");flash.transform.SetParent(cameraRoot,false);
+            var flash=new GameObject("Muzzle Flash Light");flash.transform.SetParent(weaponRoot,false);
             flash.transform.localPosition=new Vector3(.29f,-.22f,1.19f);
             muzzleFlash=flash.AddComponent<Light>();muzzleFlash.type=LightType.Point;
             muzzleFlash.color=new Color(1f,.48f,.12f);muzzleFlash.range=4;muzzleFlash.intensity=0;
@@ -262,7 +266,7 @@ namespace DZX
         }
         public void Fire()
         {
-            if(Time.time<nextShot)return;
+            if(reloading||Time.time<nextShot)return;
             nextShot=Time.time+.105f;
             if(ammo<=0){UpdateHud();return;}
             ammo--;
@@ -280,8 +284,37 @@ namespace DZX
         void StopMuzzleFlash(){if(muzzleFlash!=null)muzzleFlash.intensity=0;}
         public void Reload()
         {
-            if(ammo>=30||reserve<=0)return;
-            int n=Mathf.Min(30-ammo,reserve);ammo+=n;reserve-=n;UpdateHud();
+            if(reloading||ammo>=30||reserve<=0)return;
+            StartCoroutine(ReloadRoutine());
+        }
+        System.Collections.IEnumerator ReloadRoutine()
+        {
+            reloading=true;
+            Quaternion start=weaponRoot.localRotation;
+            Vector3 startPos=weaponRoot.localPosition;
+            float t=0f;
+            while(t<.22f)
+            {
+                t+=Time.deltaTime;
+                float k=Mathf.Clamp01(t/.22f);
+                weaponRoot.localRotation=Quaternion.Slerp(start,Quaternion.Euler(28,0,-7),k);
+                weaponRoot.localPosition=Vector3.Lerp(startPos,startPos+new Vector3(0,-.2f,-.08f),k);
+                yield return null;
+            }
+            yield return new WaitForSeconds(.38f);
+            int amount=Mathf.Min(30-ammo,reserve);
+            ammo+=amount;reserve-=amount;UpdateHud();
+            t=0f;
+            while(t<.2f)
+            {
+                t+=Time.deltaTime;
+                float k=Mathf.Clamp01(t/.2f);
+                weaponRoot.localRotation=Quaternion.Slerp(weaponRoot.localRotation,start,k);
+                weaponRoot.localPosition=Vector3.Lerp(weaponRoot.localPosition,startPos,k);
+                yield return null;
+            }
+            weaponRoot.localRotation=start;weaponRoot.localPosition=startPos;
+            reloading=false;
         }
         public void BotKilled(DZXBot bot){bots.Remove(bot);kills++;UpdateHud();StartCoroutine(RespawnBot());}
         System.Collections.IEnumerator RespawnBot(){yield return new WaitForSeconds(2.5f);if(bots.Count<5)SpawnBot(Random.Range(0,1000));}
