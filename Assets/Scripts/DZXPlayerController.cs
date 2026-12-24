@@ -18,6 +18,7 @@ namespace DZX
             Vector3 dir=transform.right*move.x+transform.forward*move.y;
             cc.SimpleMove(dir*5.2f);
             recoil=Mathf.Lerp(recoil,0f,Time.deltaTime*11f);
+            CameraTransform.localRotation=Quaternion.Euler(pitch+recoil,0,0);
             if(FireHeld||Input.GetMouseButton(0))DZXGameBootstrap.Instance.Fire();
             if(Input.GetKeyDown(KeyCode.R))DZXGameBootstrap.Instance.Reload();
             if(Health<=0){Health=100;transform.position=new Vector3(0,1,0);}
